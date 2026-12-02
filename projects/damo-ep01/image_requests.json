@@ -1,0 +1,18 @@
+[
+  {
+    "id": "imgreq_1796148289220",
+    "createdAt": "2026-12-01T18:04:49.220Z",
+    "status": "pending",
+    "kind": "cut",
+    "targetId": "cut_01",
+    "title": "컷 원화 · 1컷 · 칠흑의 아홉 해, 떨리는 염주",
+    "targetPath": "projects/damo-ep01/raw/cut_01.png",
+    "refs": [
+      "projects/damo-ep01/assets/character_sheet.png",
+      "projects/damo-ep01/assets/poses/cut_01.png"
+    ],
+    "prompt": "Gritty classic martial arts manhwa style, rough heavy ink linework and deep chiaroscuro shading. Inside a pitch-black ancient granite cave on Mount Songshan, a towering muscular monk in his late 40s sits motionless facing a rough stone wall in tattered weathered robes. Thick wooden prayer beads coil from his neck down his right forearm, subtly vibrating with faint ominous energy lines in the damp darkness.",
+    "directorNote": "",
+    "briefText": "[이미지 담당 작업 지시] 달마(達磨) : 파계 (damo-ep01) - 컷 원화 · 1컷 · 칠흑의 아홉 해, 떨리는 염주\n• 저장 대상 경로: projects/damo-ep01/raw/cut_01.png\n• 참조 시트:\n  - projects/damo-ep01/assets/character_sheet.png\n  - projects/damo-ep01/assets/poses/cut_01.png\n• 연출 프롬프트: Gritty classic martial arts manhwa style, rough heavy ink linework and deep chiaroscuro shading. Inside a pitch-black ancient granite cave on Mount Songshan, a towering muscular monk in his late 40s sits motionless facing a rough stone wall in tattered weathered robes. Thick wooden prayer beads coil from his neck down his right forearm, subtly vibrating with faint ominous energy lines in the damp darkness.\n• 공통 규칙: 대사·말풍선·텍스트 금지, S1 거친 무협 먹선+명암 분할 유지."
+  }
+]

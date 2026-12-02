@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>나만의 웹툰 스튜디오</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">6-CREW STUDIO</span>
+      <strong>나만의 웹툰 스튜디오</strong>
+    </div>
+    <div class="topbar-controls">
+      <select id="projectSelect" class="select-input"></select>
+      <button id="btnGlobalUndo" class="btn btn-ghost" title="이전 작업으로 되돌리기 (Ctrl+Z)" disabled>↩ 뒤로 (0)</button>
+      <button id="btnGlobalRedo" class="btn btn-ghost" title="되돌린 작업 다시 적용 (Ctrl+Shift+Z)" disabled>↪ 다시 (0)</button>
+      <button id="btnOpenTrashModal" class="btn btn-ghost" title="삭제된 배경·컷·캐릭터·대사 복원하기">🗑 휴지통 (0)</button>
+      <button id="btnOpenWindow" class="btn btn-ghost" title="이 작품을 새 브라우저 탭/창으로 독립 실행">새 창 열기</button>
+      <button id="btnNextEpisode" class="btn btn-ghost">+ 다음 화(성장 계승)</button>
+      <button id="btnNewProject" class="btn btn-ghost">+ 새 작품</button>
+      <button id="btnSaveProject" class="btn btn-accent">변경사항 저장</button>
+      <span id="saveStatus" class="status-pill">불러오는 중...</span>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <nav class="sidebar">
+      <button class="nav-tab active" data-tab="vault">
+        <span class="step-num">01</span>
+        <div>
+          <strong>소재 창고 · 큰/소 단락</strong>
+          <small>큰 방향 · 계층 구조 · 소재 모음</small>
+        </div>
+      </button>
+      <button class="nav-tab" data-tab="writer">
+        <span class="step-num">02</span>
+        <div>
+          <strong>작가 대화 · 자동 소설</strong>
+          <small>대화 → 웹소설 집필 → 웹툰 각색</small>
+        </div>
+      </button>
+      <button class="nav-tab" data-tab="story">
+        <span class="step-num">03</span>
+        <div>
+          <strong>캐스팅 · AI 감독 콘티</strong>
+          <small>주연·조연 성장 · 컷별 장면</small>
+        </div>
+      </button>
+      <button class="nav-tab" data-tab="pose">
+        <span class="step-num">04</span>
+        <div>
+          <strong>포즈 마네킹실</strong>
+          <small>기본 포즈 · 관절 드래그</small>
+        </div>
+      </button>
+      <button class="nav-tab" data-tab="forge">
+        <span class="step-num">05</span>
+        <div>
+          <strong>시트 · 원화 생성실</strong>
+          <small>이미지 담당 전담 · 시트/원화</small>
+        </div>
+      </button>
+      <button class="nav-tab" data-tab="frame">
+        <span class="step-num">06</span>
+        <div>
+          <strong>비정형 프레임 · 식자</strong>
+          <small>슬릿·사선 컷·말풍선 드래그</small>
+        </div>
+      </button>
+      <button class="nav-tab" data-tab="export">
+        <span class="step-num">07</span>
+        <div>
+          <strong>스크롤 · 소설/웹툰 출판</strong>
+          <small>800px 분할 · 웹소설 원고</small>
+        </div>
+      </button>
+
+      <div class="sidebar-health" id="healthBox">
+        <div>엔진 확인 중...</div>
+      </div>
+    </nav>
+
+    <main class="main-pane">
+      <!-- TAB 01: IDEA VAULT & HIERARCHICAL STORY ARCHITECTURE -->
+      <section id="tab-vault" class="tab-panel active">
+        <div class="panel-head">
+          <h2>① 공용 소재 창고 & 큰 방향 · 큰 단락 · 소단락 구조실</h2>
+          <p>다른 소설·웹툰에서 영감을 얻은 소재를 모아두고, 작품의 <b>큰 방향 → 큰 단락(부) → 소단락(장)</b> 뼈대를 먼저 잡은 뒤 웹소설과 웹툰으로 풀어갑니다.</p>
+        </div>
+        <div class="grid-2">
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="card">
+              <h3>작품의 큰 방향 (마스터 나침반)</h3>
+              <label class="field"><span>전체 대서사 · 최종 지향점</span>
+                <textarea id="inpStoryDirection" rows="3" placeholder="예: 숭산 면벽 9년 달마가 차원을 넘어 이세계 신성 제국과 부딪히며 새로운 무의 법을 세우는 여정"></textarea>
+              </label>
+              <label class="field"><span>이번 화 인물 성장 단계 & 변화 요약</span>
+                <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:8px;">
+                  <input id="inpProgStage" placeholder="성장 단계 (예: 1화 각성)" />
+                  <input id="inpProgDelta" placeholder="외형/무기 변화 (원화 자동 반영)" />
+                </div>
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-row-head">
+                <h3>다른 소설·웹툰 이야기 소재 창고 (전 작품 공용)</h3>
+              </div>
+              <div class="idea-form">
+                <div style="display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr); gap:6px; margin-bottom:6px;">
+                  <input id="newIdeaTitle" placeholder="소재 한 줄 제목" />
+                  <input id="newIdeaSource" placeholder="출처/참고작 (선택)" />
+                  <input id="newIdeaTags" placeholder="태그 (쉼표 구분)" />
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <textarea id="newIdeaNote" rows="2" style="flex:1;" placeholder="구체적 전개 아이디어나 클리셰 비틀기 메모"></textarea>
+                  <button id="btnAddIdea" class="btn btn-accent">소재 저장</button>
+                </div>
+              </div>
+              <div id="ideaVaultList" class="idea-list mt-8"></div>
+              <div id="ideaVaultTrash" class="inline-trash-box"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-row-head">
+              <h3>큰 단락(부) → 소단락(장) 구조 트리</h3>
+              <div style="display:flex; gap:6px;">
+                <button id="btnOrganizeArcs" class="btn btn-sm btn-ghost" style="border-color:var(--accent); color:var(--accent);">대화로 단락 자동 정리(제미나이)</button>
+                <button id="btnAddArc" class="btn btn-sm btn-accent">+ 큰 단락</button>
+              </div>
+            </div>
+            <p class="hint-text" style="margin-bottom:10px;">웹툰 컷에 다 못 담는 설정·내면 심리는 각 소단락의 <b>[소설로 풀 내용]</b>에 적어두면 웹소설 자동 집필 때 빠짐없이 반영됩니다.</p>
+            <div id="arcTreeContainer" class="arc-tree"></div>
+            <div id="arcTreeTrash" class="inline-trash-box"></div>
+            <pre id="organizeLog" class="log-box mt-8" style="display:none;"></pre>
+          </div>
+        </div>
+
+        <!-- OPEN LOOPS & NATURAL NEXT-EPISODE SEEDS -->
+        <div class="card mt-16">
+          <div class="card-row-head">
+            <h3>미해결 문제 · 떡밥 추적 원장 & 자연스럽게 도출된 다음화 사건</h3>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="btnSyncLoops" class="btn btn-sm btn-accent">스토리·소설에서 떡밥·다음화 사건 자동 분석(제미나이)</button>
+              <button id="btnAddLoop" class="btn btn-sm btn-ghost">+ 떡밥/문제 직접 추가</button>
+            </div>
+          </div>
+          <p class="hint-text" style="margin-bottom:10px;">
+            해결되지 않은 문제와 미회수 떡밥은 <b>다음 화를 만들어도 자동으로 체크·이관</b>되어 끝까지 회수됩니다.
+          </p>
+          <div class="grid-2">
+            <div>
+              <h4>미해결 문제 · 떡밥 체크리스트</h4>
+              <div id="openLoopsList" class="scene-list"></div>
+              <div id="openLoopsTrash" class="inline-trash-box"></div>
+            </div>
+            <div>
+              <h4>현재 스토리에서 자연스럽게 도출된 다음화 사건 · 소재</h4>
+              <div id="nextHooksList" class="scene-list"></div>
+            </div>
+          </div>
+          <pre id="loopsSyncLog" class="log-box mt-8" style="display:none;"></pre>
+        </div>
+      </section>
+
+      <!-- TAB 02: INTERACTIVE STORY WRITER & AUTO WEBNOVEL -->
+      <section id="tab-writer" class="tab-panel">
+        <div class="panel-head">
+          <h2>② 스토리 작가 대화 & 자동 웹소설 집필실 (Antigravity 제미나이)</h2>
+          <p>이야기를 나눈 뒤 <b>자동 웹소설</b>로 먼저 풍성하게 써두고, 웹툰에 다 못 담는 서사는 소설로 남기면서 핵심 시각 장면만 <b>웹툰 콘티로 각색</b>합니다.</p>
+        </div>
+        <div class="writer-layout">
+          <div class="card writer-chat-card">
+            <div class="card-row-head">
+              <h3>제미나이 스토리 작가 대화창</h3>
+              <div class="chip-row">
+                <button class="chip-btn quick-prompt" data-msg="소재 창고에 있는 아이디어와 큰 방향을 엮어서 이번 화 반전 3안만 짧게 던져줘.">소재 엮기 3안</button>
+                <button class="chip-btn quick-prompt" data-msg="방금 정한 내용대로 대사를 더 찰지게 다듬고, 웹툰에 못 넣을 내면 심리 포인트도 짚어줘.">대사·심리 다듬기</button>
+                <button class="chip-btn quick-prompt" data-msg="다음 화로 넘어가기 전, 독자가 미치게 궁금할 엔딩 절단신공을 제안해줘.">엔딩 훅 강화</button>
+              </div>
+            </div>
+            <div id="storyChatLog" class="story-chat-log"></div>
+            <div class="chat-input-row">
+              <textarea id="inpChatMsg" rows="2" placeholder="예: 2장에서는 카엘이 성채 밖 마법진을 발동했는데, 달마가 주먹 한 방으로 마법진 자체를 부수는 걸로 하자."></textarea>
+              <button id="btnSendStoryChat" class="btn btn-accent">작가에게 전송</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap;">
+              <div id="storyStatusText" class="hint-text"></div>
+              <button id="btnReflectPreview" class="btn btn-sm btn-ghost" style="border-color:var(--accent); color:var(--accent); font-weight:700;">📋 대화 정리 → 스토리·각 화 분할 반영 미리보기</button>
+            </div>
+          </div>
+
+          <div class="card writer-bible-card">
+            <div class="card-row-head">
+              <h3>자동 웹소설 원고 (노블코믹스 원작)</h3>
+              <span id="lblNovelCount" class="status-pill">0자</span>
+            </div>
+            <label class="field"><span>집필 · 각색할 소단락 선택</span>
+              <select id="selNovelSubBeat"></select>
+            </label>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <button id="btnWriteNovel" class="btn btn-accent" style="flex:1;">대화+단락으로 웹소설 자동 집필</button>
+            </div>
+            <label class="field"><span>웹소설 본문 (웹툰 미수록 내면·세계관 포함 · 직접 수정 가능)</span>
+              <textarea id="inpNovelText" rows="13" style="line-height:1.65; font-size:13.5px;" placeholder="위 [웹소설 자동 집필]을 누르면 스토리 작가와 나눈 대화와 단락 구조를 바탕으로 한 화 분량의 웹소설이 자동 작성됩니다."></textarea>
+            </label>
+            <label class="field"><span>이번 화 한 줄 요약 (시놉시스)</span>
+              <textarea id="inpStorySynopsis" rows="2"></textarea>
+            </label>
+            <div class="divider"></div>
+            <div class="stack-btns">
+              <button id="btnToStoryboardSemi" class="btn btn-accent btn-lg">① 이 소설/스토리 → 웹툰 감독 콘티로 각색</button>
+              <button id="btnToStoryboardAuto" class="btn btn-ghost btn-lg" style="border-color: var(--accent); color: var(--accent);">② 소설 각색 → 이미지 담당 전 컷 요청 일괄 등록</button>
+            </div>
+            <pre id="writerJobLog" class="log-box mt-8" style="display:none;"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 03: CASTING BOARD & DIRECTOR -->
+      <section id="tab-story" class="tab-panel">
+        <div class="panel-head">
+          <h2>③ 캐스팅 보드 · 6인 제작진 · AI 감독 콘티</h2>
+          <p>주연과 조연/라이벌 캐릭터 시트를 각각 등록하고 회차별 성장을 기록합니다. 컷마다 등장 배역을 체크하면 해당 시트를 함께 참조해 원화를 생성합니다.</p>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px;">
+          <div class="card-row-head">
+            <h3>캐스팅 보드 (주연 · 조연 시트 & 인물별 성장 트래커)</h3>
+            <button id="btnAddCast" class="btn btn-sm btn-accent">+ 조연 / 라이벌 추가</button>
+          </div>
+          <div id="castingBoardGrid" class="cast-grid"></div>
+          <div id="castTrash" class="inline-trash-box"></div>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px;">
+          <div class="card-row-head">
+            <h3>기술 · 무술 · 마법 시그니처 이펙트 도감 (강약 통일 바이블)</h3>
+            <div class="row-gap">
+              <span class="hint-text">약하게 쓰든 강하게 쓰든 같은 마법진·색상·문양이 유지되도록 고정합니다.</span>
+              <button id="btnAddSkill" class="btn btn-sm btn-accent">+ 기술 / 마법 추가</button>
+            </div>
+          </div>
+          <div id="skillsBoardGrid" class="cast-grid"></div>
+          <div id="skillsTrash" class="inline-trash-box"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>작품 기본 설정 & 고정 배경</h3>
+            <label class="field"><span>작품명</span><input id="inpTitle" /></label>
+            <label class="field"><span>회차 제목</span><input id="inpEpisode" /></label>
+            <label class="field"><span>장르</span><input id="inpGenre" /></label>
+            <label class="field"><span>미술 화풍 프리셋</span>
+              <select id="inpStylePreset"></select>
+            </label>
+            <label class="field"><span>캐스팅 디렉터 (주인공 외형 락)</span><textarea id="inpCasting" rows="2"></textarea></label>
+            <label class="field"><span>메이크업 아티스트 (흉터·눈빛·장신구)</span><textarea id="inpMakeup" rows="2"></textarea></label>
+            <label class="field"><span>스타일리스트 (고정 복식)</span><textarea id="inpStylist" rows="2"></textarea></label>
+            <label class="field"><span>미술감독 (고정 배경 세트)</span><textarea id="inpLocation" rows="2"></textarea></label>
+          </div>
+
+          <div class="card">
+            <div class="card-row-head">
+              <h3>감독 콘티 컷 리스트</h3>
+              <div class="row-gap">
+                <button id="btnStageAllScenes" class="btn btn-sm btn-ghost" style="border-color:var(--accent);color:var(--accent);" title="모든 컷의 한글 지시를 AI 감독이 일괄 영문 연출로 변환">🎬 한글 지시 일괄 영문 연출</button>
+                <button id="btnAddScene" class="btn btn-sm btn-accent">+ 컷 추가</button>
+              </div>
+            </div>
+            <div id="sceneDirectorList" class="scene-list"></div>
+            <div id="sceneDirectorTrash" class="inline-trash-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 04: POSE STUDIO -->
+      <section id="tab-pose" class="tab-panel">
+        <div class="panel-head">
+          <h2>④ 3D 볼륨 인체 마네킹 스튜디오</h2>
+          <p><b>파랑=왼팔/왼다리(L) · 주황=오른팔/오른다리(R)</b> · 고개·상체 회전으로 앞/뒤/좌/우 시선과 어깨 방향을 정확히 맞춥니다.</p>
+        </div>
+        <div class="pose-layout">
+          <div class="card pose-controls">
+            <label class="field"><span>편집할 컷 선택</span>
+              <select id="poseSceneSelect"></select>
+            </label>
+            <div id="poseOrientSummary" style="padding:8px;margin-bottom:10px;border-radius:6px;background:var(--surface-2);border-left:4px solid var(--accent);font-size:12px;line-height:1.45;"></div>
+            <label class="field"><span>기본 포즈 프리셋 불러오기</span>
+              <div id="posePresetBtns" class="preset-chips"></div>
+            </label>
+            <label class="field"><span>고개 좌우 회전 (<b id="lblHeadYaw">0</b>° · -180°뒤 / -90°좌 / 0°정면 / +90°우 / +180°뒤)</span>
+              <input id="rngHeadYaw" type="range" min="-180" max="180" step="5" value="0" />
+            </label>
+            <div class="chip-row" style="margin-bottom:10px;">
+              <button type="button" class="chip-btn yaw-quick" data-yaw="180">뒤통수</button>
+              <button type="button" class="chip-btn yaw-quick" data-yaw="-125">좌뒤</button>
+              <button type="button" class="chip-btn yaw-quick" data-yaw="-90">완전좌측</button>
+              <button type="button" class="chip-btn yaw-quick" data-yaw="-45">좌45°</button>
+              <button type="button" class="chip-btn yaw-quick" data-yaw="0">정면</button>
+              <button type="button" class="chip-btn yaw-quick" data-yaw="45">우45°</button>
+              <button type="button" class="chip-btn yaw-quick" data-yaw="90">완전우측</button>
+              <button type="button" class="chip-btn yaw-quick" data-yaw="125">우뒤</button>
+            </div>
+            <label class="field"><span>고개 상하 끄덕임 (<b id="lblHeadPitch">0</b>° · -아래 / +위)</span>
+              <input id="rngHeadPitch" type="range" min="-40" max="40" step="2" value="0" />
+            </label>
+            <label class="field"><span>상체 앞/뒤·어깨 회전 (<b id="lblTorsoYaw">0</b>° · 0°가슴 / ±180°등)</span>
+              <input id="rngTorsoYaw" type="range" min="-180" max="180" step="5" value="0" />
+            </label>
+            <div class="chip-row" style="margin-bottom:10px;">
+              <button type="button" class="chip-btn torso-quick" data-tyaw="0">앞모습(가슴·쇄골)</button>
+              <button type="button" class="chip-btn torso-quick" data-tyaw="-45">좌 반측면</button>
+              <button type="button" class="chip-btn torso-quick" data-tyaw="45">우 반측면</button>
+              <button type="button" class="chip-btn torso-quick" data-tyaw="155">뒷모습(등·척추)</button>
+            </div>
+            <label class="field"><span>주먹 / 전경 손 강조 배율 (<b id="lblFistScale">1.0</b>x)</span>
+              <input id="rngFistScale" type="range" min="0.7" max="4.0" step="0.1" value="1" />
+            </label>
+            <label class="field"><span>카메라 머리 확대 (원근감 <b id="lblHeadScale">1.0</b>x)</span>
+              <input id="rngHeadScale" type="range" min="0.5" max="2.5" step="0.05" value="1" />
+            </label>
+            <label class="field"><span>포효 / 입 벌림 정도 (<b id="lblMouth">0</b>)</span>
+              <input id="rngMouth" type="range" min="0" max="1" step="0.1" value="0" />
+            </label>
+            <label class="checkbox-field">
+              <input id="chkSpeedLines" type="checkbox" />
+              <span>집중선 / 타격 이펙트 가이드 표시</span>
+            </label>
+            <label class="checkbox-field" style="margin-top:4px;">
+              <input id="chkAutoSavePose" type="checkbox" checked />
+              <span>수정 시 포즈 PNG 자동 저장 (컷 전환·드래그 끝날 때 즉시 반영)</span>
+            </label>
+            <div class="btn-row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <button id="btnSavePose" class="btn btn-accent" style="flex:1;">💾 이 컷 포즈 PNG 저장</button>
+              <button id="btnPoseToForge" class="btn btn-ghost" type="button">05 원화실 →</button>
+            </div>
+            <div id="poseSaveMsg" class="hint-text"></div>
+          </div>
+          <div class="card pose-canvas-card">
+            <div class="pose-toolbar">
+              <div class="row-gap">
+                <button type="button" id="btnPosePrevCut" class="chip-btn" title="이전 컷">◀ 이전</button>
+                <button type="button" id="btnPoseNextCut" class="chip-btn" title="다음 컷">다음 ▶</button>
+                <button type="button" id="btnPoseUndo" class="chip-btn" title="방금 전 수정 되돌리기 (Ctrl+Z)">↩ 되돌리기</button>
+                <button type="button" id="btnPoseMirror" class="chip-btn" title="좌우 대칭 반전">⇄ 좌우반전</button>
+                <button type="button" id="btnPoseReset" class="chip-btn" title="현재 선택된 기본 프리셋으로 복원">⟲ 초기화</button>
+              </div>
+              <div class="row-gap">
+                <button type="button" id="btnPoseMoveAll" class="chip-btn" title="켜면 캔버스 아무 곳이나 끌어 캐릭터 전체 이동">✛ 전체이동</button>
+              </div>
+            </div>
+            <div class="canvas-tip">
+              <span style="color:#f5c04f;font-weight:800;">◆ 얼굴(↻)</span> 드래그=고개 회전 ·
+              <span style="color:#22d3ee;font-weight:800;">◆ 상체(↻)</span> 드래그=어깨·가슴 회전 ·
+              <span style="color:#3898d0;font-weight:800;">● 왼(L)</span> / <span style="color:#e47248;font-weight:800;">● 오른(R)</span> ·
+              빈 곳 드래그(또는 Shift)=전체 몸 이동
+            </div>
+            <canvas id="poseCanvas" width="480" height="600"></canvas>
+            <div id="poseLayerPanel" class="pose-layer-panel">
+              <div class="pose-layer-head">
+                <strong>부위 계층(앞/뒤 순서) · 왼손·팔을 몸통 아래로 보내기</strong>
+                <button type="button" id="btnResetLayers" class="chip-btn" style="padding:2px 7px;">계층 초기화</button>
+              </div>
+              <div id="poseLayerQuick" class="chip-row" style="margin-bottom:6px;">
+                <button type="button" class="chip-btn layer-quick-btn" data-part="lArm" data-rel="behind">🔵 왼팔 몸통 뒤로</button>
+                <button type="button" class="chip-btn layer-quick-btn" data-part="rArm" data-rel="behind">🟠 오른팔 몸통 뒤로</button>
+                <button type="button" class="chip-btn layer-quick-btn" data-part="lLeg" data-rel="front">🔵 왼다리 몸통 위로</button>
+                <button type="button" class="chip-btn layer-quick-btn" data-part="rLeg" data-rel="front">🟠 오른다리 몸통 위로</button>
+                <button type="button" class="chip-btn layer-quick-btn" data-part="head" data-rel="behind">🧑 머리 몸통 뒤로</button>
+              </div>
+              <div id="poseLayerList" class="pose-layer-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 05: IMAGE CREW FORGING -->
+      <section id="tab-forge" class="tab-panel">
+        <div class="panel-head">
+          <h2>⑤ 바이블 시트 & 컷 원화 생성실 (이미지 담당 전담)</h2>
+          <p>외부 ChatGPT(ELDO) 대신 Antigravity 이미지 생성 전담 직원에게 시트·배경·이펙트·개별 컷 원화 제작을 요청하고 반영합니다.</p>
+        </div>
+        <div class="card">
+          <div class="card-row-head">
+            <h3>캐스팅 · 배역 시트 (주연 / 조연)</h3>
+            <span class="hint-text">03 캐스팅 보드에서 배역을 추가하면 여기서 배역별 시트를 개별 생성할 수 있습니다.</span>
+          </div>
+          <div id="castForgeGrid" class="forge-cut-grid" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-row-head">
+            <h3>다중 배경 세트 (로케이션 · 워프 / 경공 이동 대응)</h3>
+            <div class="row-gap">
+              <span class="hint-text">컷마다 다른 장소(석굴, 저잣거리, 부유 성채 등)를 선택하거나 배경 참조 없이 그릴 수 있습니다.</span>
+              <button class="btn btn-sm btn-accent" id="btnAddLocation">+ 새 장소 추가</button>
+            </div>
+          </div>
+          <div id="locationForgeGrid" class="forge-cut-grid" style="margin-top:10px;"></div>
+          <div id="locationTrash" class="inline-trash-box"></div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-row-head">
+            <h3>기술 · 마법진 · 이펙트 시트 (강약 통일 참조)</h3>
+            <span class="hint-text">시트 생성 후 컷에서 기술을 체크하면 약타·필살기 모두 동일 이펙트/마법진으로 그려집니다.</span>
+          </div>
+          <div id="skillForgeGrid" class="forge-cut-grid" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-row-head">
+            <h3>컷별 원화 생성 현황</h3>
+            <div class="row-gap">
+              <span id="threadUrlDisplay" class="hint-text"></span>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnRunContinuity" style="border-color:var(--accent);color:var(--accent);">🔍 모순·시트 검사</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnAutoFixContinuity">✨ 모순 자동 교정</button>
+              <button type="button" class="btn btn-sm btn-accent" id="btnRequestAllCuts">🚀 전체 컷 이미지 담당 일괄 요청</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnClearImgReqs">🗑 대기열 비우기</button>
+            </div>
+          </div>
+          <div id="continuityBox" class="hint-text" style="display:none;margin:8px 0;padding:10px;background:#0e1017;border:1px solid var(--border);border-radius:8px;"></div>
+          <div id="forgeCutGrid" class="forge-cut-grid"></div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-row-head">
+            <h3>실시간 생성 로그 & 대기열</h3>
+            <div id="forgeQueueBar" class="forge-queue-bar">진행 중인 작업 없음</div>
+          </div>
+          <pre id="forgeLog" class="log-box">대기 중...</pre>
+        </div>
+      </section>
+
+      <!-- TAB 06: NON-RECTANGULAR FRAME & LETTERING EDITOR -->
+      <section id="tab-frame" class="tab-panel">
+        <div class="panel-head">
+          <h2>⑥ 비정형 프레임 · 식자 · 연결 브릿지 편집실</h2>
+          <p>네모난 틀을 깨는 <b>슬릿·사선·풀블리드·페이드 컷</b>과, 말풍선 드래그·테두리 돌파·암전 연결을 실시간으로 다듬습니다.</p>
+        </div>
+        <div class="frame-editor-layout">
+          <div class="frame-inspector card">
+            <label class="field"><span>편집할 컷</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button type="button" id="btnFramePrevCut" class="btn btn-sm btn-ghost" title="이전 컷">◀</button>
+                <select id="frameSceneSelect" style="flex:1;min-width:0;"></select>
+                <button type="button" id="btnFrameNextCut" class="btn btn-sm btn-ghost" title="다음 컷">▶</button>
+              </div>
+            </label>
+            <div class="divider"></div>
+            <h4>프레임 형태 (네모 틀 탈피 · AI 확장)</h4>
+            <label class="field"><span>컷 프레임 타입</span>
+              <select id="selFrameType"></select>
+            </label>
+            <div class="ai-ext-box" style="margin-bottom:10px;padding:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:5px;">원하는 프레임 형태가 없으면 AI에게 만들어 달라고 하세요</div>
+              <div style="display:flex;gap:6px;">
+                <input id="inpAiFramePrompt" placeholder="예: 아래 오른쪽이 길게 내려가고 하단 투명 그라데이션" style="flex:1;min-width:0;" />
+                <button id="btnAiFrame" class="btn btn-sm btn-accent">AI 추가</button>
+              </div>
+              <div id="customFrameChips" class="chip-row" style="margin-top:6px;"></div>
+            </div>
+            <label class="field"><span>컷 세로 높이 (<b id="lblFrameH">900</b>px)</span>
+              <input id="rngFrameH" type="range" min="260" max="1250" step="10" />
+            </label>
+            <label class="field"><span>사선 각도 (<b id="lblSlant">0</b>°)</span>
+              <input id="rngSlant" type="range" min="-12" max="12" step="0.5" />
+            </label>
+            <label class="field"><span>이미지 세로 초점 cropY (<b id="lblCropY">50</b>%)</span>
+              <input id="rngCropY" type="range" min="0" max="100" step="1" />
+            </label>
+            <label class="field"><span>이미지 확대 zoom (<b id="lblZoom">100</b>%)</span>
+              <input id="rngZoom" type="range" min="100" max="200" step="5" />
+            </label>
+
+            <div class="divider"></div>
+            <div class="card-row-head">
+              <h4>말풍선 · 나레이션 · 의성어</h4>
+              <div class="row-gap">
+                <select id="selNewBubbleKind" style="max-width:140px;"></select>
+                <button id="btnAddOverlay" class="btn btn-sm btn-accent">+ 추가</button>
+              </div>
+            </div>
+            <div class="ai-ext-box" style="margin:8px 0;padding:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:5px;">생각·폭발·홀로그램 등 새 말풍선을 AI로 생성해 추가</div>
+              <div style="display:flex;gap:6px;">
+                <input id="inpAiBubblePrompt" placeholder="예: 얼음 결정처럼 뾰족하고 차가운 말풍선" style="flex:1;min-width:0;" />
+                <button id="btnAiBubble" class="btn btn-sm btn-accent">AI 추가</button>
+              </div>
+              <div id="customBubbleChips" class="chip-row" style="margin-top:6px;"></div>
+            </div>
+            <div id="overlayList" class="overlay-list"></div>
+            <div id="overlayTrash" class="inline-trash-box"></div>
+
+            <div class="divider"></div>
+            <h4>다음 컷으로 연결되는 여백(브릿지)</h4>
+            <label class="field"><span>연결 여백 높이 (<b id="lblGutterH">320</b>px)</span>
+              <input id="rngGutterH" type="range" min="80" max="520" step="10" />
+            </label>
+            <label class="field"><span>연결 분위기</span>
+              <select id="selGutterTheme">
+                <option value="white-breath">순백 호흡 여백 (계단식 독백)</option>
+                <option value="crescendo-dark">백→흑 암전 크레센도 (긴장 고조)</option>
+                <option value="portal-rift">암흑 차원 균열 (폭발 직후)</option>
+                <option value="end-fade">엔딩 페이드 아웃</option>
+              </select>
+            </label>
+            <label class="field"><span>여백 중앙 강조 의성어 (선택)</span>
+              <input id="inpGutterSfx" placeholder="예: 우우우웅——!!" />
+            </label>
+            <div class="card-row-head" style="margin-top:8px;">
+              <h4 style="margin:0;">컷 사이 대사 · 계단식 독백</h4>
+              <button type="button" id="btnAddGutterStep" class="btn btn-sm btn-accent">+ 사이 대사</button>
+            </div>
+            <div id="gutterStepList" class="overlay-list" style="margin-top:6px;"></div>
+          </div>
+
+          <div class="card frame-stage-card">
+            <div class="canvas-tip">미리보기 위 말풍선·나레이션·의성어를 <b>마우스로 드래그</b>해 테두리 안팎이나 <b>아래 연결 여백(컷 사이)</b> 위로 배치하세요</div>
+            <div id="stagePreviewViewport" class="stage-viewport"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 07: SCROLL PREVIEW & EXPORT -->
+      <section id="tab-export" class="tab-panel">
+        <div class="panel-head">
+          <h2>⑦ 세로 스크롤 뷰어 & 웹소설 · 웹툰 출판 내보내기</h2>
+          <p>실제 웹툰 독자 화면(800px)으로 내려보고, 도전만화·WEBTOON Canvas·포스타입·인스타용 파일을 한 번에 뽑습니다.</p>
+        </div>
+        <div class="export-layout">
+          <div class="card export-panel">
+            <h3>연재 내보내기 설정</h3>
+            <label class="field"><span>세로 자동 분할 최대 높이 (네이버 도전만화/캔버스 권장 1200px)</span>
+              <input id="inpMaxSliceH" type="number" value="1200" min="800" max="2000" step="50" />
+            </label>
+            <button id="btnRunExport" class="btn btn-accent btn-lg">전체 PNG + 800px 분할컷 + SNS 티저 내보내기</button>
+            <button id="btnRefreshScroll" class="btn btn-ghost mt-8">스크롤 미리보기 새로고침</button>
+            <div id="exportResultBox" class="export-results mt-16"></div>
+          </div>
+          <div class="card scroll-viewer-card">
+            <iframe id="webtoonIframe" title="웹툰 세로 스크롤 뷰어"></iframe>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- NEW PROJECT MODAL -->
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3>새 웹툰 프로젝트 만들기</h3>
+    <label class="field"><span>프로젝트 폴더 ID (영문/숫자/-)</span><input id="newProjId" placeholder="my-webtoon-01" /></label>
+    <label class="field"><span>작품 제목</span><input id="newProjTitle" placeholder="예: 검존의 재림" /></label>
+    <label class="field"><span>1화 제목</span><input id="newProjEp" placeholder="1화. 각성" /></label>
+    <label class="field"><span>장르</span><input id="newProjGenre" value="퓨전 무협 판타지" /></label>
+    <label class="field"><span>주인공 외형 1줄 설명</span><textarea id="newProjChar" rows="2" placeholder="날카로운 눈매와 백발을 가진 젊은 검사"></textarea></label>
+    <div class="btn-row">
+      <button id="btnCancelModal" class="btn btn-ghost">취소</button>
+      <button id="btnCreateModal" class="btn btn-accent">생성하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEXT EPISODE (CHARACTER PROGRESSION) MODAL -->
+<div id="nextEpBackdrop" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3>다음 화 만들기 (시트 · 인물 성장 자동 계승)</h3>
+    <p class="hint-text" style="margin-bottom:10px;">현재 화의 캐릭터 시트·배경·누적 성장 로그가 새 폴더로 이어집니다.</p>
+    <label class="field"><span>새 회차 제목</span><input id="nextEpTitle" placeholder="예: 2화. 빛의 기사단" /></label>
+    <label class="field"><span>인물 새 성장 단계명</span><input id="nextEpStage" placeholder="예: 2화 · 이계 적응기" /></label>
+    <label class="field"><span>이번 화에 추가/달라진 외형·장비·능력</span><textarea id="nextEpDelta" rows="2" placeholder="예: 왼쪽 팔목에 마력 족쇄, 오른 주먹의 금빛 균열 문양"></textarea></label>
+    <div class="btn-row">
+      <button id="btnCancelNextEp" class="btn btn-ghost">취소</button>
+      <button id="btnConfirmNextEp" class="btn btn-accent">다음 화 생성</button>
+    </div>
+  </div>
+</div>
+
+<!-- STORY REFLECTION & EPISODE SPLIT PREVIEW MODAL -->
+<div id="reflectBackdrop" class="modal-backdrop hidden">
+  <div class="modal-card" style="width:min(880px, 94vw); max-height:88vh; overflow-y:auto;">
+    <div class="card-row-head" style="margin-bottom:8px;">
+      <h3>📋 대화 정리 → 스토리 반영 미리보기 · 화별 분할</h3>
+      <button id="btnCloseReflectX" class="btn btn-sm btn-ghost">닫기</button>
+    </div>
+    <p id="reflectDigest" class="hint-text" style="margin-bottom:12px; padding:10px; background:var(--surface-2); border-radius:8px; border-left:4px solid var(--accent); color:var(--text); line-height:1.55;"></p>
+
+    <div id="reflectCoreBox" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+
+    <h4 style="margin:12px 0 6px;">큰 단락 · 적당한 각 화별 스토리 분할 / 수정 · 추가</h4>
+    <div id="reflectArcsBox" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+
+    <h4 style="margin:12px 0 6px;">캐스팅 보드 · 배경 장소 · 떡밥 원장 반영 항목</h4>
+    <div id="reflectAssetsBox" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+
+    <div style="padding:10px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; margin-bottom:12px;">
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+        <input type="checkbox" id="chkReflectRewriteNovel" checked />
+        <span>반영 후 아래 선택된 화(소단락)의 <b>웹소설 원고</b>도 새 설정 기준으로 자동 작성/재집필하기</span>
+      </label>
+      <select id="selReflectNovelBeat" style="width:100%; margin-top:8px;"></select>
+    </div>
+
+    <pre id="reflectApplyLog" class="log-box mb-8" style="display:none; margin-bottom:10px;"></pre>
+    <div class="btn-row">
+      <button id="btnCancelReflect" class="btn btn-ghost">취소</button>
+      <button id="btnApplyReflect" class="btn btn-accent">선택 항목 스토리에 반영하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- GLOBAL TRASH / RECYCLE BIN MODAL -->
+<div id="trashBackdrop" class="modal-backdrop hidden">
+  <div class="modal-card" style="width:min(760px, 94vw); max-height:86vh; overflow-y:auto;">
+    <div class="card-row-head" style="margin-bottom:8px;">
+      <h3>🗑 전체 휴지통 (삭제된 항목 복원)</h3>
+      <div class="row-gap">
+        <button id="btnRestoreAllTrash" class="btn btn-sm btn-accent">모두 복원</button>
+        <button id="btnEmptyTrash" class="btn btn-sm btn-danger">휴지통 비우기</button>
+        <button id="btnCloseTrashX" class="btn btn-sm btn-ghost">닫기</button>
+      </div>
+    </div>
+    <p class="hint-text" style="margin-bottom:10px;">배경·컷·캐릭터·기술·소재·말풍선을 실수로 삭제해도 여기에서 언제든 원래 자리로 복원됩니다.</p>
+    <div id="trashModalList" class="trash-modal-list"></div>
+  </div>
+</div>
+
+<!-- IMAGE LIGHTBOX MODAL -->
+<div id="lightboxBackdrop" class="modal-backdrop hidden" style="z-index:1100;">
+  <div class="lightbox-card">
+    <div class="card-row-head" style="margin-bottom:8px;">
+      <strong id="lightboxTitle">이미지 확대 보기</strong>
+      <button type="button" id="btnCloseLightbox" class="btn btn-sm btn-ghost">닫기 (ESC)</button>
+    </div>
+    <img id="lightboxImg" class="lightbox-img" src="" alt="" />
+  </div>
+</div>
+
+<!-- NON-BLOCKING TOAST STACK -->
+<div id="toastStack" class="toast-stack"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
