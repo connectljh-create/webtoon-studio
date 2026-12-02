@@ -514,6 +514,29 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, findings, fixedCount, project: proj });
     }
 
+    // OpenManga식 부분 수정 마스크 PNG 저장
+    const maskMatch = pathname.match(/^\/api\/projects\/([^/]+)\/mask$/);
+    if (req.method === 'POST' && maskMatch) {
+      const id = safeId(maskMatch[1]);
+      const proj = readProject(id);
+      if (!proj) return sendJson(res, 404, { error: '프로젝트 없음' });
+      const body = await readJsonBody(req);
+      const sceneId = safeId(body.sceneId || 'cut_01');
+      const dataUrl = String(body.dataUrl || '');
+      const m = dataUrl.match(/^data:image\/png;base64,(.+)$/);
+      if (!m) return sendJson(res, 400, { error: '유효한 PNG 마스크 데이터가 아닙니다.' });
+      const relMask = `assets/masks/${sceneId}_mask.png`;
+      const absMask = path.join(projectDirOf(id), relMask);
+      fs.mkdirSync(path.dirname(absMask), { recursive: true });
+      fs.writeFileSync(absMask, Buffer.from(m[1], 'base64'));
+      const sc = (proj.scenes || []).find((s) => s.id === sceneId);
+      if (sc) {
+        sc.maskFile = relMask;
+        writeProject(id, proj);
+      }
+      return sendJson(res, 200, { ok: true, maskFile: relMask, project: proj });
+    }
+
     // 지피티(ELDO) 이미지 생성 경로 전면 차단 (이미지 담당 전담)
     if (req.method === 'POST' && /^\/api\/projects\/[^/]+\/forge\/(bible|cast|location|skill|cut|cut\/revise)$/.test(pathname)) {
       return sendJson(res, 410, {

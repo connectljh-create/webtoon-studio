@@ -567,7 +567,8 @@
       },
       "castIds": [
         "damo"
-      ]
+      ],
+      "maskFile": "assets/masks/cut_01_mask.png"
     },
     {
       "id": "cut_02",

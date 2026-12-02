@@ -2448,6 +2448,19 @@ async function pollJob(jobId) {
   }
 }
 
+function resolveSceneOutfit(p, sIdx) {
+  const scenes = p?.scenes || [];
+  let inherited = '';
+  for (let i = 0; i <= sIdx; i++) {
+    const sc = scenes[i];
+    if (!sc) continue;
+    const note = (sc.outfitNote || '').trim();
+    if (i === sIdx && note) return note;
+    if (note && (sc.outfitScope || 'onward') === 'onward') inherited = note;
+  }
+  return inherited;
+}
+
 async function requestImageCrew(kind, targetId, extra = {}) {
   const p = state.project;
   if (!p) return;
@@ -2492,8 +2505,14 @@ async function requestImageCrew(kind, targetId, extra = {}) {
     });
     if (sc.poseFile) refs.push(`projects/${p.id}/${sc.poseFile}`);
     if (kind === 'revise' && extra.keepBaseArt && sc.imageFile) refs.unshift(`projects/${p.id}/${sc.imageFile}`);
+    if (kind === 'revise' && sc.maskFile) refs.push(`projects/${p.id}/${sc.maskFile}`);
+    const sIdx = (p.scenes || []).findIndex((x) => x.id === sc.id);
+    const activeOutfit = resolveSceneOutfit(p, sIdx);
     prompt = sc.promptAction || sc.title;
-    directorNote = kind === 'revise' ? `[부분 수정] ${extra.fixNote || ''} ${extra.presetKey ? `(프리셋: ${extra.presetKey})` : ''}`.trim() : (sc.directorNote || '');
+    const outfitLine = activeOutfit ? `[의상·상태 승계: ${activeOutfit}]` : '';
+    directorNote = kind === 'revise'
+      ? `[부분 수정] ${extra.fixNote || ''} ${extra.presetKey ? `(프리셋: ${extra.presetKey})` : ''} ${sc.maskFile ? `(마스크: ${sc.maskFile})` : ''} ${outfitLine}`.trim()
+      : `${sc.directorNote || ''} ${outfitLine}`.trim();
   }
 
   const briefText = [
@@ -2519,6 +2538,73 @@ async function requestImageCrew(kind, targetId, extra = {}) {
   if (barEl) barEl.textContent = `이미지 담당 대기열 ${(res.requests || []).length}건 (채팅에서 "이미지 만들어줘"로 실행)`;
   setStatus('이미지 담당 요청 등록 완료');
   showToast(`[${title}] 이미지 담당 요청 등록 & 브리프 복사 완료!`, 'success', 4500);
+}
+
+function openMaskModal(sc) {
+  const bd = $('#maskBackdrop');
+  if (!bd || !sc) return;
+  const img = $('#maskBaseImg');
+  const canvas = $('#maskCanvas');
+  const ctx = canvas.getContext('2d');
+  $('#maskSceneTitle').textContent = sc.title || sc.id;
+  img.onload = () => {
+    canvas.width = img.naturalWidth || 800;
+    canvas.height = img.naturalHeight || 1000;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
+  img.src = imgUrl(sc.imageFile);
+  bd.classList.remove('hidden');
+
+  let painting = false;
+  const drawAt = (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const y = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const r = Number($('#maskBrushSize')?.value || 28) * (canvas.width / Math.max(1, rect.width));
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.72)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  canvas.onmousedown = (ev) => { painting = true; drawAt(ev); };
+  canvas.onmousemove = (ev) => { if (painting) drawAt(ev); };
+  window.addEventListener('mouseup', () => { painting = false; }, { once: false });
+
+  $('#btnMaskClear').onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+  $('#btnCloseMaskX').onclick = () => bd.classList.add('hidden');
+  $('#btnMaskSave').onclick = async () => {
+    const dataUrl = canvas.toDataURL('image/png');
+    const res = await api(`/api/projects/${state.project.id}/mask`, {
+      method: 'POST',
+      body: JSON.stringify({ sceneId: sc.id, dataUrl }),
+    });
+    state.project = res.project;
+    bd.classList.add('hidden');
+    renderForgeRoom();
+    showToast(`[${sc.title}] 부분 수정 마스크 저장 완료!`, 'success');
+  };
+}
+
+function openCompareModal(sc, histFile, note) {
+  const bd = $('#compareBackdrop');
+  if (!bd || !sc) return;
+  $('#compareTitle').textContent = sc.title || sc.id;
+  $('#compareOldNote').textContent = note || '백업';
+  $('#compareOldImg').src = imgUrl(histFile);
+  $('#compareCurImg').src = imgUrl(sc.imageFile);
+  bd.classList.remove('hidden');
+  $('#btnCloseCompareX').onclick = () => bd.classList.add('hidden');
+  $('#btnCompareRevert').onclick = async () => {
+    const res = await api(`/api/projects/${state.project.id}/forge/cut/revert`, {
+      method: 'POST',
+      body: JSON.stringify({ sceneId: sc.id, historyFile: histFile }),
+    });
+    state.project = res.project;
+    state.cacheBust = Date.now();
+    bd.classList.add('hidden');
+    renderForgeRoom();
+    showToast(`[${sc.title}] 이전 버전으로 복원 완료!`, 'success');
+  };
 }
 
 function renderForgeRoom() {
@@ -2764,8 +2850,15 @@ function renderForgeRoom() {
       <small class="hint-text">${escUi(sc.shotType)} · ${escUi(sc.aspect)} · ${activeLoc ? escUi(activeLoc.name) : '배경 참조 없음'}${activeSkills.length ? ` · ✨${activeSkills.map((s) => escUi(s.name)).join(', ')}` : ''}</small>
 
       <div class="cut-prompt-drawer ${state.openPromptCutId === sc.id ? '' : 'hidden'}" style="margin-top:8px;padding:10px;background:#0b0d13;border:1px solid var(--border);border-radius:8px;display:${state.openPromptCutId === sc.id ? 'flex' : 'none'};flex-direction:column;gap:6px;">
-        <div style="font-size:11px;font-weight:700;color:#93c5fd;">👁 프롬프트 & 참조 시트 미리보기 (직접 수정 가능)</div>
+        <div style="font-size:11px;font-weight:700;color:#93c5fd;">👁 프롬프트 & 의상 승계 미리보기 (직접 수정 가능)</div>
         <textarea class="forge-cut-prompt-inp" rows="3" style="font-size:11.5px;">${escUi(sc.promptAction || '')}</textarea>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input class="forge-cut-outfit-inp" value="${escUi(sc.outfitNote || '')}" placeholder="의상·상태 변화 (비우면 앞 컷 자동 승계: ${escUi(resolveSceneOutfit(p, sIdx) || '기본 의상')})" style="flex:1;font-size:11px;" />
+          <select class="forge-cut-outfit-scope" style="width:110px;font-size:11px;">
+            <option value="onward" ${(sc.outfitScope || 'onward') === 'onward' ? 'selected' : ''}>이후 계속 승계</option>
+            <option value="panel" ${sc.outfitScope === 'panel' ? 'selected' : ''}>이 컷만 적용</option>
+          </select>
+        </div>
         <div style="font-size:11px;color:var(--muted);">감독 노트: ${escUi(sc.directorNote || '없음')}</div>
       </div>
 
@@ -2780,7 +2873,8 @@ function renderForgeRoom() {
           <span>현재 완성본(배경·색감·표정) 유지하며 해당 부위만 수정 (해제 시 마네킹 기준 새로 그리기)</span>
         </label>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-ghost btn-goto-pose" data-id="${sc.id}">📐 04 포즈 먼저 고치기</button>
+          <button type="button" class="btn btn-sm btn-ghost btn-goto-pose" data-id="${sc.id}">📐 포즈</button>
+          <button type="button" class="btn btn-sm btn-ghost btn-open-mask" data-id="${sc.id}" style="border-color:${sc.maskFile ? '#36b37e' : 'var(--border)'};">${sc.maskFile ? '🖌 마스크됨' : '🖌 부위 칠하기'}</button>
           <button type="button" class="btn btn-sm btn-accent btn-run-revise" data-id="${sc.id}" style="flex:1;">🎨 이미지 담당 수정 요청</button>
           <label class="btn btn-sm btn-ghost" style="cursor:pointer;margin:0;">
             📤 수정본 업로드
@@ -2789,12 +2883,15 @@ function renderForgeRoom() {
         </div>
         ${hist.length ? `
           <div style="border-top:1px solid var(--border);padding-top:6px;">
-            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">백업된 이전 버전 (${hist.length}개 · 클릭 시 복원)</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">백업된 이전 버전 (${hist.length}개 · 비교/복원)</div>
             <div style="display:flex;gap:6px;overflow-x:auto;">
               ${hist.map((h) => `
-                <div style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;">
                   <img src="${imgUrl(h.file)}" style="width:52px;height:66px;object-fit:cover;border-radius:4px;border:1px solid var(--border);" title="${h.note || ''}" />
-                  <button type="button" class="btn btn-sm btn-ghost btn-revert-cut" data-hist="${h.file}" style="font-size:10px;padding:2px 5px;">↩ 복원</button>
+                  <div style="display:flex;gap:2px;">
+                    <button type="button" class="btn btn-sm btn-ghost btn-compare-cut" data-hist="${h.file}" data-note="${escUi(h.note || '백업')}" style="font-size:10px;padding:2px 4px;">⚖</button>
+                    <button type="button" class="btn btn-sm btn-ghost btn-revert-cut" data-hist="${h.file}" style="font-size:10px;padding:2px 4px;">↩</button>
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -2837,6 +2934,27 @@ function renderForgeRoom() {
         markDirtyEdit();
       };
     }
+    const outfitInp = card.querySelector('.forge-cut-outfit-inp');
+    if (outfitInp) {
+      outfitInp.oninput = (e) => {
+        sc.outfitNote = e.target.value;
+        markDirtyEdit();
+      };
+    }
+    const outfitScope = card.querySelector('.forge-cut-outfit-scope');
+    if (outfitScope) {
+      outfitScope.onchange = (e) => {
+        sc.outfitScope = e.target.value;
+        markDirtyEdit();
+      };
+    }
+    const maskBtn = card.querySelector('.btn-open-mask');
+    if (maskBtn) {
+      maskBtn.onclick = () => openMaskModal(sc);
+    }
+    card.querySelectorAll('.btn-compare-cut').forEach((cb) => {
+      cb.onclick = () => openCompareModal(sc, cb.dataset.hist, cb.dataset.note);
+    });
     const noteEl = card.querySelector('.fix-note-inp');
     if (noteEl) noteEl.oninput = (e) => { sc._draftFixNote = e.target.value; };
     card.querySelectorAll('.fix-preset-btn').forEach((pb) => {
@@ -3457,6 +3575,13 @@ function setupFrameEditor() {
       renderFrameEditor();
     }
     if (state.draggingOv) {
+      const scDrag = currentFrameScene();
+      const ovDrag = scDrag?.overlays?.[state.draggingOv.idx];
+      if (ovDrag) {
+        const frameH = Math.max(200, Number(scDrag.frame?.height || 1000));
+        ovDrag.xNorm = Number(((ovDrag.x || 0) / 800).toFixed(4));
+        ovDrag.yNorm = Number(((ovDrag.y || 0) / frameH).toFixed(4));
+      }
       state.draggingOv = null;
       markDirtyEdit();
       renderFrameEditor();

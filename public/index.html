@@ -28,52 +28,57 @@
 
   <div class="workspace">
     <nav class="sidebar">
+      <div class="nav-group-label">1단계 · 기획 · 스토리</div>
       <button class="nav-tab active" data-tab="vault">
         <span class="step-num">01</span>
         <div>
-          <strong>소재 창고 · 큰/소 단락</strong>
-          <small>큰 방향 · 계층 구조 · 소재 모음</small>
+          <strong>소재 · 단락 구조</strong>
+          <small>큰 방향 · 회차 단락 · 떡밥</small>
         </div>
       </button>
       <button class="nav-tab" data-tab="writer">
         <span class="step-num">02</span>
         <div>
-          <strong>작가 대화 · 자동 소설</strong>
-          <small>대화 → 웹소설 집필 → 웹툰 각색</small>
+          <strong>작가 대화 · 소설 · 각색</strong>
+          <small>대화 → 웹소설 → 감독 콘티</small>
         </div>
       </button>
       <button class="nav-tab" data-tab="story">
         <span class="step-num">03</span>
         <div>
-          <strong>캐스팅 · AI 감독 콘티</strong>
-          <small>주연·조연 성장 · 컷별 장면</small>
+          <strong>캐스팅 · 콘티 · 의상승계</strong>
+          <small>배역 성장 · 컷별 장면</small>
         </div>
       </button>
+
+      <div class="nav-group-label">2단계 · 작화 · 식자</div>
       <button class="nav-tab" data-tab="pose">
         <span class="step-num">04</span>
         <div>
-          <strong>포즈 마네킹실</strong>
+          <strong>포즈 마네킹</strong>
           <small>기본 포즈 · 관절 드래그</small>
         </div>
       </button>
       <button class="nav-tab" data-tab="forge">
         <span class="step-num">05</span>
         <div>
-          <strong>시트 · 원화 생성실</strong>
-          <small>이미지 담당 전담 · 시트/원화</small>
+          <strong>원화 · 모순검사 · 마스크</strong>
+          <small>이미지 담당 · 부분 수정</small>
         </div>
       </button>
       <button class="nav-tab" data-tab="frame">
         <span class="step-num">06</span>
         <div>
-          <strong>비정형 프레임 · 식자</strong>
-          <small>슬릿·사선 컷·말풍선 드래그</small>
+          <strong>프레임 · 말풍선 식자</strong>
+          <small>슬릿·사선 · 리사이즈</small>
         </div>
       </button>
+
+      <div class="nav-group-label">3단계 · 출판</div>
       <button class="nav-tab" data-tab="export">
         <span class="step-num">07</span>
         <div>
-          <strong>스크롤 · 소설/웹툰 출판</strong>
+          <strong>세로 웹툰 · 원고 출판</strong>
           <small>800px 분할 · 웹소설 원고</small>
         </div>
       </button>
@@ -640,6 +645,47 @@
       <button type="button" id="btnCloseLightbox" class="btn btn-sm btn-ghost">닫기 (ESC)</button>
     </div>
     <img id="lightboxImg" class="lightbox-img" src="" alt="" />
+  </div>
+</div>
+
+<!-- MASK PAINTING MODAL (OpenManga MaskEditor 스타일) -->
+<div id="maskBackdrop" class="modal-backdrop hidden" style="z-index:1050;">
+  <div class="modal-card" style="width:min(740px, 95vw); max-height:92vh; overflow-y:auto;">
+    <div class="card-row-head" style="margin-bottom:8px;">
+      <h3>🖌 부분 수정 마스크 칠하기 <small id="maskSceneTitle" class="hint-text"></small></h3>
+      <button type="button" id="btnCloseMaskX" class="btn btn-sm btn-ghost">닫기</button>
+    </div>
+    <p class="hint-text" style="margin-bottom:8px;">수정이 필요한 부위(손·얼굴·염주·배경 등)를 마우스로 칠하세요. 저장 후 [이미지 담당 수정 요청] 시 마스크가 자동 첨부됩니다.</p>
+    <div class="row-gap" style="margin-bottom:8px;align-items:center;">
+      <label style="font-size:12px;">브러시 크기: <input type="range" id="maskBrushSize" min="8" max="72" value="28" style="vertical-align:middle;" /></label>
+      <button type="button" id="btnMaskClear" class="btn btn-sm btn-ghost">지우기</button>
+      <button type="button" id="btnMaskSave" class="btn btn-sm btn-accent">💾 마스크 저장</button>
+    </div>
+    <div style="position:relative;display:inline-block;max-width:100%;background:#090b10;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <img id="maskBaseImg" src="" alt="" style="display:block;max-width:100%;max-height:62vh;user-select:none;pointer-events:none;" />
+      <canvas id="maskCanvas" style="position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- VERSION COMPARE MODAL (OpenManga Compare 스타일) -->
+<div id="compareBackdrop" class="modal-backdrop hidden" style="z-index:1060;">
+  <div class="modal-card" style="width:min(920px, 95vw); max-height:90vh; overflow-y:auto;">
+    <div class="card-row-head" style="margin-bottom:10px;">
+      <h3>⚖ 원화 버전 비교 <small id="compareTitle" class="hint-text"></small></h3>
+      <button type="button" id="btnCloseCompareX" class="btn btn-sm btn-ghost">닫기</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="background:#0b0d14;border:1px solid var(--border);border-radius:8px;padding:10px;">
+        <div style="font-weight:700;margin-bottom:6px;font-size:12.5px;">이전 버전 (<span id="compareOldNote">-</span>)</div>
+        <img id="compareOldImg" src="" style="width:100%;max-height:56vh;object-fit:contain;border-radius:6px;" />
+        <button type="button" id="btnCompareRevert" class="btn btn-sm btn-accent" style="width:100%;margin-top:8px;">↩ 이 버전으로 복원</button>
+      </div>
+      <div style="background:#0b0d14;border:1px solid var(--border);border-radius:8px;padding:10px;">
+        <div style="font-weight:700;margin-bottom:6px;font-size:12.5px;color:#36b37e;">현재 적용본</div>
+        <img id="compareCurImg" src="" style="width:100%;max-height:56vh;object-fit:contain;border-radius:6px;" />
+      </div>
+    </div>
   </div>
 </div>
 
